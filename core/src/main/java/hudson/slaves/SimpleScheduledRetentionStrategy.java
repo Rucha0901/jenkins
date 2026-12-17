@@ -195,7 +195,10 @@ public class SimpleScheduledRetentionStrategy extends RetentionStrategy<SlaveCom
                                     "Enabling new jobs for computer {0} as it has started its scheduled uptime",
                                     new Object[]{c.getName()});
                         }
-                    } catch (InterruptedException | ExecutionException e) {
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    } catch (ExecutionException e) {
+                        LOGGER.log(Level.WARNING, "Failed to launch computer " + c.getName() + " per schedule", e);
                     }
                 });
             }
