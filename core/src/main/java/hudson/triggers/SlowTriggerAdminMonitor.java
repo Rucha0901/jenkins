@@ -60,9 +60,13 @@ public class SlowTriggerAdminMonitor extends AdministrativeMonitor {
     }
 
     public void report(@NonNull final Class<? extends TriggerDescriptor> trigger, @NonNull final String fullJobName, long duration) {
+        final int maxEntries = MAX_ENTRIES;
+        if (maxEntries <= 0) {
+            return;
+        }
 
         synchronized (errors) {
-            if (errors.size() >= MAX_ENTRIES && !errors.containsKey(trigger.getName())) {
+            while (errors.size() >= maxEntries && !errors.containsKey(trigger.getName())) {
                 String oldest_trigger = null;
                 LocalDateTime oldest_time = null;
                 for (Map.Entry<String, Value> entry : errors.entrySet()) {
@@ -73,11 +77,15 @@ public class SlowTriggerAdminMonitor extends AdministrativeMonitor {
                         oldest_time = entry.getValue().time;
                     }
                 }
-                errors.remove(oldest_trigger);
+                if (oldest_trigger != null) {
+                    errors.remove(oldest_trigger);
+                } else {
+                    break;
+                }
             }
+            // TODO: We do not record multiple occurrences of the same trigger; on which instance would 10 different trigger types take forever? Figure out a better presentation.
+            errors.put(trigger.getName(), new Value(trigger, fullJobName, duration));
         }
-        // TODO: We do not record multiple occurrences of the same trigger; on which instance would 10 different trigger types take forever? Figure out a better presentation.
-        errors.put(trigger.getName(), new Value(trigger, fullJobName, duration));
     }
 
     @NonNull
